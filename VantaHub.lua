@@ -1,39 +1,10 @@
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
--- ============================================================================
--- GAME SELECTOR
--- ============================================================================
-local selectedGame = "Touch Football" -- Default
-
-local function detectGame()
-    local placeId = game.PlaceId
-    -- Common Touch Football place IDs (add more as needed)
-    local touchFootballIds = {
-        123456789, -- Example ID, replace with actual
-    }
-    -- Common Realistic Street Soccer place IDs
-    local streetSoccerIds = {
-        987654321, -- Example ID, replace with actual
-    }
-    
-    for _, id in ipairs(touchFootballIds) do
-        if placeId == id then return "Touch Football" end
-    end
-    
-    for _, id in ipairs(streetSoccerIds) do
-        if placeId == id then return "Realistic Street Soccer" end
-    end
-    
-    return "Touch Football" -- Default
-end
-
-selectedGame = detectGame()
-
 local Window = Rayfield:CreateWindow({
-    Name = "VANTA HUB - " .. selectedGame,
+    Name = "VANTA HUB",
     Icon = 0,
     LoadingTitle = "VANTA HUB", 
-    LoadingSubtitle = selectedGame .. " Script", 
+    LoadingSubtitle = "Touch Football Script", 
     ConfigurationSaving = { Enabled = false },
     Discord = { Enabled = false },
     KeySystem = false,
@@ -53,24 +24,8 @@ local TabSkills = Window:CreateTab("⚔️ Skills", 4483362458)
 local TabReach = Window:CreateTab("👢 Reach", 4483362458)
 local TabKeybinds = Window:CreateTab("⌨️ Keybinds", 4483362458)
 local TabCredits = Window:CreateTab("👤 Credits", 4483362458)
-local TabGameSelect = Window:CreateTab("🎯 Game Select", 4483362458)
 
-TabMain:CreateParagraph({Title = "⚡ VANTA HUB", Content = selectedGame .. " Domination\n\nPress 'K' to toggle UI\nCustomize keybinds in Keybinds tab\nChange game in Game Select tab"})
-
-TabGameSelect:CreateSection("🎯 Game Selection")
-TabGameSelect:CreateParagraph({Title = "Current Game", Content = selectedGame})
-TabGameSelect:CreateButton({Name = "Switch to Touch Football", Callback = function() 
-    selectedGame = "Touch Football"
-    Window:Destroy()
-    -- Reload script with new game
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/abramo7-stack/VantaHub/master/VantaHub.lua"))()
-end})
-TabGameSelect:CreateButton({Name = "Switch to Realistic Street Soccer", Callback = function()
-    selectedGame = "Realistic Street Soccer"
-    Window:Destroy()
-    -- Reload script with new game
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/abramo7-stack/VantaHub/master/VantaHub.lua"))()
-end})
+TabMain:CreateParagraph({Title = "⚡ VANTA HUB", Content = "Touch Football Domination\n\nPress 'K' to toggle UI\nCustomize keybinds in Keybinds tab"})
 
 TabCredits:CreateSection("Credits")
 TabCredits:CreateParagraph({Title = "Developer", Content = "@lugib at telegram"})
@@ -107,15 +62,7 @@ local states = {
     customShirtNumber = "",
     continuousStats = false,
     stats = {Goals = "", Clan = "", BPA = "", Wins = ""},
-    guiAccentColor = Color3.fromRGB(255, 170, 0),
-    -- Realistic Street Soccer specific
-    autoGoalEnabled = false,
-    ballTeleportEnabled = false,
-    speedHackEnabled = false,
-    speedHackValue = 1.5,
-    espEnabled = false,
-    autoDribbleEnabled = false,
-    perfectShotEnabled = false
+    guiAccentColor = Color3.fromRGB(255, 170, 0) 
 }
 
 local reachRange = 4.6
@@ -386,26 +333,6 @@ TabFun:CreateSection("⚽ Goal Farmer")
 TabFun:CreateToggle({Name = "Goal Farm Loop", CurrentValue = false, Callback = function(v) states.isGoalFarmOn = v end})
 RayfieldElements.BringBall = TabFun:CreateButton({Name = "Bring Ball", Callback = function() BringBallToPlayer() end})
 
--- Realistic Street Soccer Features
-if selectedGame == "Realistic Street Soccer" then
-    TabFun:CreateSection("⚽ Auto Goal")
-    TabFun:CreateToggle({Name = "Auto Goal", CurrentValue = false, Callback = function(v) states.autoGoalEnabled = v end})
-    
-    TabFun:CreateSection("🎱 Ball Control")
-    TabFun:CreateToggle({Name = "Ball Teleport", CurrentValue = false, Callback = function(v) states.ballTeleportEnabled = v end})
-    TabFun:CreateToggle({Name = "Auto Dribble", CurrentValue = false, Callback = function(v) states.autoDribbleEnabled = v end})
-    
-    TabFun:CreateSection("⚡ Movement")
-    TabFun:CreateToggle({Name = "Speed Hack", CurrentValue = false, Callback = function(v) states.speedHackEnabled = v end})
-    TabFun:CreateSlider({Name = "Speed Multiplier", Range = {1, 3}, Increment = 0.1, CurrentValue = 1.5, Callback = function(v) states.speedHackValue = v end})
-    
-    TabFun:CreateSection("🎯 Shooting")
-    TabFun:CreateToggle({Name = "Perfect Shot", CurrentValue = false, Callback = function(v) states.perfectShotEnabled = v end})
-    
-    TabVisuals:CreateSection("👁️ ESP")
-    TabVisuals:CreateToggle({Name = "Player ESP", CurrentValue = false, Callback = function(v) states.espEnabled = v end})
-end
-
 TabFun:CreateSection("🎱 Ball Mods")
 RayfieldElements.DeleteBall = TabFun:CreateToggle({
     Name = "Delete Ball", CurrentValue = false, 
@@ -652,77 +579,6 @@ RunService.Heartbeat:Connect(function(dt)
     if states.isGoalFarmOn and ball and root then
         ball.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 4))
         ball.AssemblyLinearVelocity = root.CFrame.LookVector * 125
-    end
-
-    -- Realistic Street Soccer Features
-    if selectedGame == "Realistic Street Soccer" then
-        -- Speed Hack
-        if states.speedHackEnabled and hum then
-            hum.WalkSpeed = 16 * states.speedHackValue
-        elseif hum and hum.WalkSpeed ~= 16 then
-            hum.WalkSpeed = 16
-        end
-        
-        -- Ball Teleport
-        if states.ballTeleportEnabled and ball and root then
-            ball.CFrame = root.CFrame * CFrame.new(0, 0, -3)
-            ball.AssemblyLinearVelocity = Vector3.zero
-        end
-        
-        -- Auto Goal
-        if states.autoGoalEnabled and ball and root then
-            -- Find goal position (simplified - adjust based on game)
-            local goalPos = root.CFrame.LookVector * 50 + root.Position
-            ball.CFrame = CFrame.new(goalPos)
-            ball.AssemblyLinearVelocity = root.CFrame.LookVector * 100
-        end
-        
-        -- Auto Dribble
-        if states.autoDribbleEnabled and ball and root then
-            ball.CFrame = root.CFrame * CFrame.new(0, 0, -2)
-            ball.AssemblyLinearVelocity = root.CFrame.LookVector * 20
-        end
-        
-        -- Perfect Shot
-        if states.perfectShotEnabled and ball and root then
-            -- Calculate perfect shot trajectory
-            local targetPos = root.CFrame.LookVector * 60 + root.Position + Vector3.new(0, 5, 0)
-            ball.CFrame = CFrame.new(targetPos)
-            ball.AssemblyLinearVelocity = root.CFrame.LookVector * 120 + Vector3.new(0, 50, 0)
-        end
-        
-        -- ESP
-        if states.espEnabled then
-            for _, player in ipairs(Players:GetPlayers()) do
-                if player ~= me and player.Character then
-                    local playerRoot = player.Character:FindFirstChild("HumanoidRootPart")
-                    if playerRoot then
-                        -- Create ESP highlight if not exists
-                        local highlight = playerRoot:FindFirstChild("VantaESP")
-                        if not highlight then
-                            highlight = Instance.new("Highlight")
-                            highlight.Name = "VantaESP"
-                            highlight.FillColor = Color3.fromRGB(255, 0, 0)
-                            highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-                            highlight.FillTransparency = 0.5
-                            highlight.OutlineTransparency = 0
-                            highlight.Parent = playerRoot
-                        end
-                    end
-                end
-            end
-        else
-            -- Remove ESP highlights
-            for _, player in ipairs(Players:GetPlayers()) do
-                if player.Character then
-                    local playerRoot = player.Character:FindFirstChild("HumanoidRootPart")
-                    if playerRoot then
-                        local highlight = playerRoot:FindFirstChild("VantaESP")
-                        if highlight then highlight:Destroy() end
-                    end
-                end
-            end
-        end
     end
 
     if states.manualPokers and hum and hum.WalkSpeed ~= POKER_SPEED then
