@@ -1,15 +1,15 @@
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Window = Rayfield:CreateWindow({
-    Name = "RETRO HUB",
-    Icon = 0,
-    LoadingTitle = "🌟 Welcome To Retro Hub", 
-    LoadingSubtitle = "", 
+    Name = "⚡ VANTA HUB V2 | Touch Football",
+    Icon = 4483362458,
+    LoadingTitle = "⚡ VANTA HUB V2", 
+    LoadingSubtitle = "by lugib • Touch Football Domination", 
     ConfigurationSaving = { Enabled = false },
     Discord = { Enabled = false },
     KeySystem = false,
     Keybind = Enum.KeyCode.K,
-    Theme = "AmberGlow",
+    Theme = "DarkBlue",
 })
 
 -- ============================================================================
@@ -57,7 +57,9 @@ local states = {
     customShirtNumber = "",
     continuousStats = false,
     stats = {Goals = "", Clan = "", BPA = "", Wins = ""},
-    guiAccentColor = Color3.fromRGB(255, 170, 0) 
+    guiAccentColor = Color3.fromRGB(255, 170, 0),
+    legitReachActive = false,
+    legitReachRange = 3.8
 }
 
 local reachRange = 4.6
@@ -457,14 +459,32 @@ TabSkills:CreateInput({
     end
 })
 
-TabReach:CreateSection("━━━━━━━━ Reach Configuration ━━━━━━━━")
-RayfieldElements.Reach = TabReach:CreateToggle({Name = "Enable Reach", CurrentValue = false, Callback = function(v) reachActive = v; SyncFloatingVisuals("reachActive", v) end})
+TabReach:CreateSection("⚡ Blatant Reach")
+RayfieldElements.Reach = TabReach:CreateToggle({Name = "Enable Blatant Reach", CurrentValue = false, Callback = function(v) reachActive = v; SyncFloatingVisuals("reachActive", v) end})
 TabReach:CreateInput({
-    Name = "Reach Range (1 - 5.5)", 
+    Name = "Blatant Reach Range (1 - 5.5)", 
     PlaceholderText = "Enter Reach Range...", 
     RemoveTextAfterFocusLost = false, 
     Callback = function(t) 
         reachRange = math.clamp(tonumber(t) or 4.6, 1, 5.5) 
+    end
+})
+
+TabReach:CreateSection("🛡️ Legit Reach (Cone & Directional)")
+RayfieldElements.LegitReach = TabReach:CreateToggle({
+    Name = "Enable Legit Reach", 
+    CurrentValue = false, 
+    Callback = function(v) 
+        states.legitReachActive = v 
+        SyncFloatingVisuals("legitReachActive", v) 
+    end
+})
+TabReach:CreateInput({
+    Name = "Legit Reach Range (1 - 4.5)", 
+    PlaceholderText = "Default 3.8...", 
+    RemoveTextAfterFocusLost = false, 
+    Callback = function(t) 
+        states.legitReachRange = math.clamp(tonumber(t) or 3.8, 1, 4.5) 
     end
 })
 
@@ -695,8 +715,13 @@ pcall(function()
                             local dz = ballPos.Z - realPos.Z
                             local magnitude = math.sqrt(dx*dx + dy*dy + dz*dz)
 
-                            -- PRIORITY 1: LEGIT REACH LOGIC
-                            if isReach and magnitude <= reachRange then
+                            -- PRIORITY 1: BLATANT / REGULAR REACH
+                            if reachActive and magnitude <= reachRange then
+                                return Vector3_new(ballPos.X, realPos.Y, ballPos.Z)
+                            end
+
+                            -- PRIORITY 2: LEGIT DIRECTIONAL REACH (SEPARATE TOGGLE)
+                            if states.legitReachActive and magnitude <= states.legitReachRange then
                                 local rootPart = char:FindFirstChild("HumanoidRootPart")
                                 local hum = char:FindFirstChildOfClass("Humanoid")
 
@@ -704,36 +729,30 @@ pcall(function()
                                     local lookVector = rootPart.CFrame.LookVector
                                     local forwardDot = (lookVector.X * dx + lookVector.Z * dz) / math.max(0.001, math.sqrt(dx*dx + dz*dz))
                                     
-                                    -- Only activate reach if player is looking roughly towards the ball (angle cone ~ 90 deg)
-                                    if forwardDot > -0.2 then
+                                    if forwardDot > -0.15 then
                                         local rawMove = hum.MoveDirection
                                         local isMoving = rawMove.Magnitude > 0.05
+                                        local legitFactor = math.clamp((forwardDot + 0.15) / 1.15, 0.35, 1.0)
+                                        if isMoving then legitFactor = legitFactor * 1.1 end
                                         
-                                        -- Dynamic range scaling based on movement and alignment
-                                        local legitFactor = math.clamp((forwardDot + 0.2) / 1.2, 0.4, 1.0)
-                                        if isMoving then legitFactor = legitFactor * 1.15 end
-                                        
-                                        local smoothDist = math.clamp(magnitude * 0.45 * legitFactor, 0.3, 1.6)
-                                        
+                                        local smoothDist = math.clamp(magnitude * 0.4 * legitFactor, 0.25, 1.4)
                                         local dirX = dx / (magnitude > 0 and magnitude or 1)
                                         local dirZ = dz / (magnitude > 0 and magnitude or 1)
                                         
-                                        -- Micro-jitter to prevent static pattern detection
-                                        local jitterX = (math.random() - 0.5) * 0.04
-                                        local jitterZ = (math.random() - 0.5) * 0.04
+                                        local jitterX = (math.random() - 0.5) * 0.03
+                                        local jitterZ = (math.random() - 0.5) * 0.03
                                         
                                         local targetX = realPos.X + dirX * smoothDist + jitterX
                                         local targetZ = realPos.Z + dirZ * smoothDist + jitterZ
                                         local targetY = realPos.Y
                                         
                                         if ballPos.Y > realPos.Y + 1.5 and magnitude < 4.5 then
-                                            targetY = realPos.Y + math.clamp((ballPos.Y - realPos.Y) * 0.3, 0.2, 0.8)
+                                            targetY = realPos.Y + math.clamp((ballPos.Y - realPos.Y) * 0.25, 0.15, 0.7)
                                         end
                                         
                                         return Vector3_new(targetX, targetY, targetZ)
                                     end
                                 end
-                                return Vector3_new(realPos.X, realPos.Y, realPos.Z)
                             end
 
                             -- PRIORITY 2: AUTO SNEAKY / JUGGLE LOGIC
